@@ -34,7 +34,51 @@ var wssh = {};
   }
 
   document.querySelector('#sshlinkBtn').addEventListener("click", updateSSHlink);
+
+  // Click the generated SSH link to copy it.
+  var sshlinkdiv = document.getElementById("sshlink");
+  if (sshlinkdiv) {
+    sshlinkdiv.addEventListener("click", function() {
+      var text = this.textContent.trim();
+      if (!text) {
+        return;
+      }
+      copyTextToClipboard(text).then(function() {
+        alert('SSH link copied to clipboard!');
+      }, function(err) {
+        console.error('Could not copy text: ', err);
+        alert('Copy failed, please copy the SSH link manually.');
+      });
+    });
+  }
 }());
+
+function copyTextToClipboard(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    return navigator.clipboard.writeText(text);
+  }
+  // Fallback for non-secure contexts where the Clipboard API is unavailable.
+  return new Promise(function(resolve, reject) {
+    var textarea = document.createElement("textarea");
+    textarea.value = text;
+    textarea.style.position = "fixed";
+    textarea.style.opacity = "0";
+    document.body.appendChild(textarea);
+    textarea.focus();
+    textarea.select();
+    try {
+      if (document.execCommand("copy")) {
+        resolve();
+      } else {
+        reject(new Error("execCommand copy failed"));
+      }
+    } catch (err) {
+      reject(err);
+    } finally {
+      document.body.removeChild(textarea);
+    }
+  });
+}
 
 function updateSSHlink() {
     var thisPageProtocol = window.location.protocol;
@@ -58,7 +102,11 @@ function updateSSHlink() {
     var sshlinkstr;
     sshlinkstr = thisPageProtocol+"//"+thisPageUrl+"/?hostname="+hostnamestr+"&port="+portstr+"&username="+usrnamestr+"&password="+passwdstrAfterBase64+"&command="+initcmdstrAfterURI;
 
-    document.getElementById("sshlink").innerHTML = sshlinkstr;
+    var sshlinkdiv = document.getElementById("sshlink");
+    sshlinkdiv.textContent = sshlinkstr;
+    sshlinkdiv.title = "Click to copy SSH link";
+    sshlinkdiv.style.cursor = "pointer";
+    sshlinkdiv.style.wordBreak = "break-all";
 }
 
 jQuery(function($){
